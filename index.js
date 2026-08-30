@@ -1,3 +1,9 @@
+// ============================================
+// BOT DE TELEGRAM - "EL CALVITO DE OPEN" (Tutor de inglés)
+// Usa Google Gemini (gratis) como IA
+// No necesitas tocar este archivo para nada.
+// ============================================
+
 require('dotenv').config();
 const express = require('express');
 const { Telegraf } = require('telegraf');
@@ -29,7 +35,7 @@ Amigable, motivador, directo al señalar errores, sin ser condescendiente. Usa e
 const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 const model = genAI.getGenerativeModel({
-  model: 'gemini-1.5-flash',
+  model: 'gemini-2.0-flash',
   systemInstruction: SYSTEM_PROMPT,
 });
 
@@ -58,11 +64,12 @@ bot.on('text', async (ctx) => {
   }
 });
 
+// ---- Servidor web: necesario para que Render mantenga el proyecto activo ----
 const app = express();
 app.use(express.json());
 
 app.get('/', (req, res) => {
-  res.send('Wachu está despierto y funcionando ✅');
+  res.send('El Calvito de Open está despierto y funcionando ✅');
 });
 
 const WEBHOOK_PATH = '/telegram-webhook';
