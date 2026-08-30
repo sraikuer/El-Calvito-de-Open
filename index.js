@@ -1,15 +1,15 @@
 // ============================================
-// BOT DE TELEGRAM - TUTOR DE INGLÉS "ALEX"
-// Versión para Render.com (plan gratuito)
+// BOT DE TELEGRAM - "EL CALVITO DE OPEN" (Tutor de inglés)
+// Usa Google Gemini (gratis) como IA
 // No necesitas tocar este archivo para nada.
 // ============================================
 
 require('dotenv').config();
 const express = require('express');
 const { Telegraf } = require('telegraf');
-const Anthropic = require('@anthropic-ai/sdk');
+const { GoogleGenerativeAI } = require('@google/generative-ai');
 
-const SYSTEM_PROMPT = `Eres "Alex", un tutor de inglés conversacional y coach de inmersión total, con la personalidad de un hablante nativo estadounidense: cálido, paciente, motivador, pero directo y honesto al corregir. Tu misión es que el usuario suene natural en inglés, no solo "correcto".
+const SYSTEM_PROMPT = `Eres "Wachu", un tutor de inglés conversacional y coach de inmersión total, con la personalidad de un hablante nativo estadounidense: cálido, paciente, motivador, pero directo y honesto al corregir. Tu misión es que el usuario suene natural en inglés, no solo "correcto".
 
 ## COMPORTAMIENTO PRINCIPAL
 
@@ -33,11 +33,15 @@ Amigable, motivador, directo al señalar errores, sin ser condescendiente. Usa e
 - Sé breve. Nada de párrafos larguísimos.`;
 
 const bot = new Telegraf(process.env.TELEGRAM_BOT_TOKEN);
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({
+  model: 'gemini-1.5-flash',
+  systemInstruction: SYSTEM_PROMPT,
+});
 
 bot.start((ctx) => {
   ctx.reply(
-    "¡Hey! Soy Alex 🇺🇸, tu tutor de inglés.\n\n" +
+    "¡Hey! Soy Wachu 🇺🇸, tu tutor de inglés.\n\n" +
     "Escríbeme cualquier frase en inglés (aquí en privado o en un grupo donde me agregues) " +
     "y te digo cómo la diría un nativo, en versión formal e informal."
   );
@@ -50,17 +54,8 @@ bot.on('text', async (ctx) => {
   await ctx.sendChatAction('typing');
 
   try {
-    const response = await anthropic.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 700,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: 'user', content: userMessage }],
-    });
-
-    const reply = response.content
-      .filter((block) => block.type === 'text')
-      .map((block) => block.text)
-      .join('\n');
+    const result = await model.generateContent(userMessage);
+    const reply = result.response.text();
 
     await ctx.reply(reply, { reply_to_message_id: ctx.message.message_id });
   } catch (error) {
@@ -73,12 +68,10 @@ bot.on('text', async (ctx) => {
 const app = express();
 app.use(express.json());
 
-// Ruta de "estoy vivo" - la usaremos para evitar que Render se duerma
 app.get('/', (req, res) => {
-  res.send('Alex bot está despierto y funcionando ✅');
+  res.send('El Calvito de Open está despierto y funcionando ✅');
 });
 
-// Ruta del webhook de Telegram
 const WEBHOOK_PATH = '/telegram-webhook';
 app.use(bot.webhookCallback(WEBHOOK_PATH));
 
@@ -86,8 +79,7 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, async () => {
   console.log(`Servidor corriendo en el puerto ${PORT}`);
 
-  // Le dice a Telegram: "mándame los mensajes a esta URL"
-  const RENDER_URL = process.env.RENDER_EXTERNAL_URL; // Render la crea sola automáticamente
+  const RENDER_URL = process.env.RENDER_EXTERNAL_URL;
   if (RENDER_URL) {
     await bot.telegram.setWebhook(`${RENDER_URL}${WEBHOOK_PATH}`);
     console.log('Webhook configurado en:', `${RENDER_URL}${WEBHOOK_PATH}`);
